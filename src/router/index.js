@@ -4,11 +4,57 @@ import Dashboard from '../views/Dashboard.vue'
 import Medicamentos from '../views/Medicamentos.vue'
 import Ventas from '../views/Ventas.vue'
 import GenericCrudView from '../views/GenericCrudView.vue'
+import Login from '../views/Login.vue'
+import Alertas from '../views/Alertas.vue'
+import Reportes from '../views/Reportes.vue'
+import Configuracion from '../views/Configuracion.vue'
+import HistorialClientes from '../views/HistorialClientes.vue'
+import ComprobanteVenta from '../views/ComprobanteVenta.vue'
+import { isAuthenticated } from '../services/auth'
 
 const routes = [
+  { path: '/login', name: 'login', component: Login, meta: { title: 'Ingresar', public: true } },
   { path: '/', name: 'dashboard', component: Dashboard, meta: { title: 'Dashboard' } },
   { path: '/medicamentos', name: 'medicamentos', component: Medicamentos, meta: { title: 'Product List' } },
   { path: '/ventas', name: 'ventas', component: Ventas, meta: { title: 'Invoices List' } },
+  { path: '/ventas/:id/comprobante', name: 'comprobante-venta', component: ComprobanteVenta, meta: { title: 'Comprobante de venta' } },
+  { path: '/alertas', name: 'alertas', component: Alertas, meta: { title: 'Alertas' } },
+  { path: '/reportes', name: 'reportes', component: Reportes, meta: { title: 'Reportes' } },
+  { path: '/configuracion', name: 'configuracion', component: Configuracion, meta: { title: 'Configuración' } },
+  { path: '/historial-clientes', name: 'historial-clientes', component: HistorialClientes, meta: { title: 'Historial de Clientes' } },
+
+  {
+    path: '/devoluciones',
+    component: GenericCrudView,
+    meta: {
+      title: 'Devoluciones',
+      crud: {
+        title: 'Devoluciones',
+        entityName: 'Devolución',
+        endpoint: '/devoluciones',
+        pk: 'id_devolucion',
+        columns: [
+          { key: 'tipo_devolucion', label: 'Tipo' },
+          { key: 'medicamento.nombre_medicamento', label: 'Medicamento' },
+          { key: 'cantidad_devolucion', label: 'Cantidad' },
+          { key: 'subtotal_devolucion', label: 'Subtotal', money: true },
+          { key: 'fecha_devolucion', label: 'Fecha' },
+          { key: 'estado_devolucion', label: 'Estado', type: 'enum' }
+        ],
+        fields: [
+          { key: 'tipo_devolucion', label: 'Tipo', type: 'select', required: true,
+            optionsStatic: [{ value: 'cliente', label: 'De cliente' }, { value: 'proveedor', label: 'Hacia proveedor' }] },
+          { key: 'id_medicamento', label: 'Medicamento', type: 'select', optionsEndpoint: '/medicamentos', optionValue: 'id_medicamento', optionLabel: 'nombre_medicamento', required: true },
+          { key: 'id_cliente', label: 'Cliente (si es devolución de cliente)', type: 'select', optionsEndpoint: '/clientes', optionValue: 'id_cliente', optionLabel: 'nombre_cliente' },
+          { key: 'id_proveedor', label: 'Proveedor (si es hacia proveedor)', type: 'select', optionsEndpoint: '/proveedores', optionValue: 'id_proveedor', optionLabel: 'nombre_proveedor' },
+          { key: 'cantidad_devolucion', label: 'Cantidad', type: 'number', required: true },
+          { key: 'subtotal_devolucion', label: 'Subtotal', type: 'number', required: true },
+          { key: 'motivo_devolucion', label: 'Motivo', type: 'text', required: true },
+          { key: 'fecha_devolucion', label: 'Fecha', type: 'date', required: true }
+        ]
+      }
+    }
+  },
 
   {
     path: '/casas-medicas',
@@ -242,6 +288,16 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+router.beforeEach((to) => {
+  if (!to.meta.public && !isAuthenticated()) {
+    return { name: 'login' }
+  }
+  if (to.name === 'login' && isAuthenticated()) {
+    return { name: 'dashboard' }
+  }
+  return true
 })
 
 export default router
